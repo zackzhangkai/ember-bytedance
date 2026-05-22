@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ByteDance Analysis — by ember</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3a;
+    --ink: #e8e8f0;
+    --muted: #8888a0;
+    --accent: #fe2c55;
+    --accent2: #25f4ee;
+    --accent3: #7c5cfc;
+    --slide-w: 1920px;
+    --slide-h: 1080px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', 'Noto Sans SC', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .deck {
+    width: var(--slide-w);
+    height: var(--slide-h);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform-origin: center center;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    padding: 80px 100px;
+    background: var(--bg);
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+
+  .slide.active {
+    display: flex;
+    opacity: 1;
+  }
+
+  .slide-number {
+    position: absolute;
+    bottom: 40px;
+    left: 100px;
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 2px;
+  }
+
+  .slide-footer {
+    position: absolute;
+    bottom: 40px;
+    right: 100px;
+    font-size: 12px;
+    color: var(--muted);
+    opacity: 0.6;
+  }
+
+  h1 {
+    font-size: 64px;
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -2px;
+  }
+
+  h2 {
+    font-size: 48px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -1px;
+    margin-bottom: 16px;
+  }
+
+  h3 {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 32px;
+  }
+
+  .subtitle {
+    font-size: 24px;
+    color: var(--muted);
+    font-weight: 400;
+    margin-top: 16px;
+  }
+
+  .accent { color: var(--accent); }
+  .accent2 { color: var(--accent2); }
+  .accent3 { color: var(--accent3); }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    flex: 1;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 32px;
+    flex: 1;
+  }
+
+  .grid-4 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 24px;
+    flex: 1;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: var(--ink);
+  }
+
+  .card-value {
+    font-size: 42px;
+    font-weight: 900;
+    letter-spacing: -1px;
+    margin-bottom: 8px;
+  }
+
+  .card-desc {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .card-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+
+  .stat-row {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-value {
+    font-size: 56px;
+    font-weight: 900;
+    letter-spacing: -2px;
+  }
+
+  .stat-unit {
+    font-size: 20px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .bar-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    flex: 1;
+    justify-content: center;
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .bar-label {
+    font-size: 15px;
+    font-weight: 600;
+    width: 120px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 36px;
+    background: var(--surface);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    padding-left: 16px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: width 1s ease;
+  }
+
+  .bar-val {
+    font-size: 14px;
+    font-weight: 700;
+    width: 100px;
+    text-align: right;
+    flex-shrink: 0;
+    color: var(--muted);
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    margin-right: 8px;
+    margin-bottom: 8px;
+  }
+
+  .tag-red { background: rgba(254,44,85,0.15); color: var(--accent); }
+  .tag-cyan { background: rgba(37,244,238,0.15); color: var(--accent2); }
+  .tag-purple { background: rgba(124,92,252,0.15); color: var(--accent3); }
+
+  .nav {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 100;
+    background: var(--surface2);
+    padding: 10px 20px;
+    border-radius: 40px;
+    border: 1px solid var(--border);
+  }
+
+  .nav-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+
+  .nav-btn:hover { background: var(--accent); color: #fff; }
+
+  .nav-dots {
+    display: flex;
+    gap: 8px;
+  }
+
+  .nav-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--border);
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .nav-dot.active {
+    background: var(--accent);
+    width: 28px;
+    border-radius: 5px;
+  }
+
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .timeline-item {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+
+  .timeline-year {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--accent);
+    width: 60px;
+    flex-shrink: 0;
+  }
+
+  .timeline-content {
+    font-size: 16px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .timeline-content strong {
+    color: var(--ink);
+  }
+
+  .vs-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 24px 32px;
+    align-items: center;
+  }
+
+  .vs-divider {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .vs-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+
+  .vs-value {
+    font-size: 28px;
+    font-weight: 800;
+  }
+
+  .highlight-box {
+    background: linear-gradient(135deg, rgba(254,44,85,0.1), rgba(37,244,238,0.05));
+    border: 1px solid rgba(254,44,85,0.3);
+    border-radius: 16px;
+    padding: 32px;
+    margin-top: 24px;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 60px;
+    flex: 1;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+
+  .pill-hot { background: rgba(254,44,85,0.2); color: var(--accent); }
+  .pill-new { background: rgba(37,244,238,0.2); color: var(--accent2); }
+  .pill-dev { background: rgba(124,92,252,0.2); color: var(--accent3); }
+
+  .product-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .product-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+
+  .product-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 900;
+    flex-shrink: 0;
+  }
+
+  .product-info h4 {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+
+  .product-info p {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .kpi-row {
+    display: flex;
+    gap: 40px;
+    margin-bottom: 32px;
+  }
+
+  .kpi {
+    text-align: center;
+  }
+
+  .kpi-value {
+    font-size: 48px;
+    font-weight: 900;
+    letter-spacing: -2px;
+  }
+
+  .kpi-label {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-top: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slide { transition: none; }
+    .bar-fill { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- Slide 1: Cover -->
+  <div class="slide active" data-slide="0">
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+      <div style="margin-bottom:24px;">
+        <span class="tag tag-red">Company Analysis</span>
+        <span class="tag tag-cyan">2024-2025</span>
+      </div>
+      <h1>字节跳动<br/><span class="accent">ByteDance</span></h1>
+      <p class="subtitle">从推荐引擎到全球内容帝国 — 产品布局与商业规模深度解析</p>
+      <div style="margin-top:48px;display:flex;gap:24px;align-items:center;">
+        <div style="width:80px;height:4px;background:var(--accent);border-radius:2px;"></div>
+        <span style="font-size:16px;color:var(--muted);">8-Slide Deck · May 2025</span>
+      </div>
+    </div>
+    <div class="slide-number">01 / 08</div>
+    <div class="slide-footer">Sources: Bloomberg, Reuters, SCMP, company filings · Identity: ember (test-queen-2)</div>
+  </div>
+
+  <!-- Slide 2: Company Overview -->
+  <div class="slide" data-slide="1">
+    <span class="card-label">Company Overview</span>
+    <h2>公司概览</h2>
+    <div class="two-col">
+      <div>
+        <div class="timeline">
+          <div class="timeline-item">
+            <span class="timeline-year">2012</span>
+            <span class="timeline-content"><strong>张一鸣创立字节跳动</strong>，北京，基于算法推荐的内容分发</span>
+          </div>
+          <div class="timeline-item">
+            <span class="timeline-year">2014</span>
+            <span class="timeline-content">推出<strong>今日头条</strong>，DAU 突破 1.2 亿，成为国内最大资讯平台</span>
+          </div>
+          <div class="timeline-item">
+            <span class="timeline-year">2016</span>
+            <span class="timeline-content"><strong>抖音</strong>上线，短视频赛道切入，9 个月内 DAU 破亿</span>
+          </div>
+          <div class="timeline-item">
+            <span class="timeline-year">2017</span>
+            <span class="timeline-content"><strong>TikTok</strong> 全球化发布，收购 Musical.ly ($1B)</span>
+          </div>
+          <div class="timeline-item">
+            <span class="timeline-year">2020</span>
+            <span class="timeline-content">全球月活超 <strong>19 亿</strong>，营收超 $340 亿，估值 $1800 亿</span>
+          </div>
+          <div class="timeline-item">
+            <span class="timeline-year">2023</span>
+            <span class="timeline-content">营收超 <strong>$1200 亿</strong>，EBITDA 超 $400 亿，超越腾讯</span>
+          </div>
+          <div class="timeline-item">
+            <span class="timeline-year">2024</span>
+            <span class="timeline-content">全球 MAU 超 <strong>20 亿</strong>，员工约 15 万，业务覆盖 150+ 国家</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:20px;">
+          <span class="card-label">Key Metrics</span>
+          <div class="card-value accent">$1200B+</div>
+          <div class="card-desc">2023 年营收（人民币），同比增长约 40%</div>
+        </div>
+        <div class="card" style="margin-bottom:20px;">
+          <span class="card-label">Valuation</span>
+          <div class="card-value accent2">$268B</div>
+          <div class="card-desc">2024 年最新估值，全球最大未上市科技公司</div>
+        </div>
+        <div class="card">
+          <span class="card-label">Employees</span>
+          <div class="card-value accent3">~150K</div>
+          <div class="card-desc">全球员工数（2024），北京 / 新加坡 / 洛杉矶 / 伦敦</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-number">02 / 08</div>
+    <div class="slide-footer">Sources: Bloomberg, SCMP, The Information · Identity: ember (test-queen-2)</div>
+  </div>
+
+  <!-- Slide 3: Product Matrix -->
+  <div class="slide" data-slide="2">
+    <span class="card-label">Product Matrix</span>
+    <h2>产品矩阵总览</h2>
+    <div class="grid-4" style="flex:1;">
+      <div class="card">
+        <div class="product-icon" style="background:rgba(254,44,85,0.2);color:var(--accent);">抖</div>
+        <div class="card-title">抖音 / TikTok <span class="pill pill-hot">核心</span></div>
+        <div class="card-desc">短视频社交平台<br/>国内 DAU 7亿+ / 全球 MAU 15亿+<br/>广告 + 电商 + 直播</div>
+      </div>
+      <div class="card">
+        <div class="product-icon" style="background:rgba(37,244,238,0.2);color:var(--accent2);">头</div>
+        <div class="card-title">今日头条 <span class="pill pill-hot">核心</span></div>
+        <div class="card-desc">AI 推荐资讯平台<br/>DAU 1.2 亿+<br/>信息流广告 + 搜索</div>
+      </div>
+      <div class="card">
+        <div class="product-icon" style="background:rgba(124,92,252,0.2);color:var(--accent3);">西</div>
+        <div class="card-title">西瓜视频</div>
+        <div class="card-desc">中长视频平台<br/>DAU ~4000 万<br/>内容版权 + 广告</div>
+      </div>
+      <div class="card">
+        <div class="product-icon" style="background:rgba(254,44,85,0.2);color:var(--accent);">飞</div>
+        <div class="card-title">飞书 Lark <span class="pill pill-new">增长</span></div>
+        <div class="card-desc">企业协作 SaaS<br/>用户超 1000 万<br/>IM + 文档 + 会议</div>
+      </div>
+      <div class="card">
+        <div class="product-icon" style="background:rgba(37,244,238,0.2);color:var(--accent2);">火</div>
+        <div class="card-title">火山引擎 <span class="pill pill-new">增长</span></div>
+        <div class="card-desc">企业级云服务<br/>IaaS + PaaS + SaaS<br/>2023 年营收 ~¥200 亿</div>
+      </div>
+      <div class="card">
+        <div class="product-icon" style="background:rgba(124,92,252,0.2);color:var(--accent3);">P</div>
+        <div class="card-title">PICO <span class="pill pill-dev">探索</span></div>
+        <div class="card-desc">VR 硬件 + 内容<br/>全球市占率 ~6%<br/>收购价 $1.5B</div>
+      </div>
+      <div class="card">
+        <div class="product-icon" style="background:rgba(254,44,85,0.2);color:var(--accent);">朝</div>
+        <div class="card-title">朝夕光年 <span class="pill pill-dev">收缩</span></div>
+        <div class="card-desc">游戏发行与研发<br/>2023 年战略收缩<br/>保留少数核心项目</div>
+      </div>
+      <div class="card">
+        <div class="product-icon" style="background:rgba(37,244,238,0.2);color:var(--accent2);">教</div>
+        <div class="card-title">大力教育 <span class="pill pill-dev">收缩</span></div>
+        <div class="card-desc">在线教育<br/>双减后大幅收缩<br/>保留 AI 学习硬件</div>
+      </div>
+    </div>
+    <div class="slide-number">03 / 08</div>
+    <div class="slide-footer">Sources: QuestMobile, Sensor Tower · Identity: ember (test-queen-2)</div>
+  </div>
+
+  <!-- Slide 4: Douyin / TikTok Deep Dive -->
+  <div class="slide" data-slide="3">
+    <span class="card-label">Core Product</span>
+    <h2>抖音 / TikTok 深度分析</h2>
+    <div class="two-col">
+      <div>
+        <div class="kpi-row">
+          <div class="kpi">
+            <div class="kpi-value accent">7亿+</div>
+            <div class="kpi-label">抖音 DAU</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-value accent2">15亿+</div>
+            <div class="kpi-label">TikTok 全球 MAU</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-value accent3">90min</div>
+            <div class="kpi-label">日均使用时长</div>
+          </div>
+        </div>
+        <div class="bar-chart">
+          <div class="bar-row">
+            <span class="bar-label">广告</span>
+            <div class="bar-track"><div class="bar-fill" style="width:55%;background:var(--accent);">核心收入</div></div>
+            <span class="bar-val">~55%</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">电商</span>
+            <div class="bar-track"><div class="bar-fill" style="width:30%;background:var(--accent2);">高速增长</div></div>
+            <span class="bar-val">~30%</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">直播</span>
+            <div class="bar-track"><div class="bar-fill" style="width:10%;background:var(--accent3);">打赏</div></div>
+            <span class="bar-val">~10%</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">其他</span>
+            <div class="bar-track"><div class="bar-fill" style="width:5%;background:var(--muted);"></div></div>
+            <span class="bar-val">~5%</span>
+          </div>
+        </div>
+        <div class="highlight-box" style="margin-top:20px;">
+          <strong>抖音电商 GMV（2023）：</strong><span class="accent" style="font-size:28px;font-weight:900;">¥2.7 万亿+</span><br/>
+          <span style="color:var(--muted);font-size:14px;">同比增长 80%+，仅次于阿里/京东，直播电商市占率第一</span>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:16px;">
+          <span class="card-label">Douyin — China</span>
+          <div class="card-title">抖音国内</div>
+          <div class="card-desc">
+            • DAU 7 亿+，月人均使用 40+ 小时<br/>
+            • 搜索日请求量 5 亿+，挑战百度<br/>
+            • 本地生活 GMV 超 ¥2000 亿（2024）<br/>
+            • 短剧/小程序生态日趋成熟
+          </div>
+        </div>
+        <div class="card">
+          <span class="card-label">TikTok — Global</span>
+          <div class="card-title">TikTok 全球</div>
+          <div class="card-desc">
+            • MAU 15 亿+，覆盖 150+ 国家/地区<br/>
+            • 美国用户 1.7 亿+，欧洲 1.4 亿+<br/>
+            • 东南亚电商 TikTok Shop GMV $16B+<br/>
+            • 美国 TikTok Shop GMV $20B+（2024）<br/>
+            • 面临封禁/剥离政策风险（美国/欧盟）
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-number">04 / 08</div>
+    <div class="slide-footer">Sources: ByteDance internal leaks, FT, SCMP, eMarketer · Identity: ember (test-queen-2)</div>
+  </div>
+
+  <!-- Slide 5: Emerging Businesses -->
+  <div class="slide" data-slide="4">
+    <span class="card-label">New Growth</span>
+    <h2>新兴业务布局</h2>
+    <div class="grid-2" style="flex:1;">
+      <div>
+        <div class="card" style="margin-bottom:20px;border-left:4px solid var(--accent);">
+          <span class="card-label">Enterprise SaaS</span>
+          <div class="card-title">飞书 Lark</div>
+          <div class="card-desc">
+            一体化企业协作平台：IM + 文档 + 视频会议 + OKR + 审批<br/>
+            付费组织超 10 万家，覆盖互联网/新经济/零售行业<br/>
+            对标钉钉（阿里）/ 企业微信（腾讯），主打「先进企业」定位<br/>
+            2024 年加速商业化，推出 AI 助手 My AI
+          </div>
+        </div>
+        <div class="card" style="border-left:4px solid var(--accent2);">
+          <span class="card-label">Cloud Services</span>
+          <div class="card-title">火山引擎 Volcengine</div>
+          <div class="card-desc">
+            企业级云服务：CDN + 计算 + 存储 + 大数据 + AI 推理<br/>
+            2023 年营收约 ¥200 亿，增速超 100%<br/>
+            核心优势：推荐系统/视频/AI 能力外溢<br/>
+            对标阿里云/华为云/腾讯云，市占率约 3-5%
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:20px;border-left:4px solid var(--accent3);">
+          <span class="card-label">AI / LLM</span>
+          <div class="card-title">豆包 / 云雀大模型</div>
+          <div class="card-desc">
+            自研大模型「云雀」（Skylark），参数量达千亿级<br/>
+            豆包 App MAU 超 5000 万（2024），国内 AI 助手第一<br/>
+            火山引擎提供 MaaS 服务，企业客户超万家<br/>
+            对标：百度文心 / 阿里通义 / 月之暗面 Kimi
+          </div>
+        </div>
+        <div class="card" style="border-left:4px solid var(--muted);">
+          <span class="card-label">Strategic Exits</span>
+          <div class="card-title">收缩与聚焦</div>
+          <div class="card-desc">
+            <strong>朝夕光年（游戏）：</strong>2023 年大幅裁撤，保留少数核心项目<br/>
+            <strong>大力教育：</strong>双减后大幅收缩，转型 AI 学习硬件<br/>
+            <strong>PICO（VR）：</strong>团队裁员调整，放缓硬件迭代<br/>
+            <strong>战略逻辑：</strong>聚焦核心内容+AI，剥离低效业务线
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-number">05 / 08</div>
+    <div class="slide-footer">Sources: 36Kr, LatePost, The Information · Identity: ember (test-queen-2)</div>
+  </div>
+
+  <!-- Slide 6: Revenue & Scale -->
+  <div class="slide" data-slide="5">
+    <span class="card-label">Revenue & Scale</span>
+    <h2>商业规模与营收数据</h2>
+    <div class="two-col">
+      <div>
+        <div class="stat-row">
+          <span class="stat-value accent">¥1.2T+</span>
+          <span class="stat-unit">2023 营收（人民币）</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-value accent2">¥400B+</span>
+          <span class="stat-unit">2023 EBITDA</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-value accent3">~40%</span>
+          <span class="stat-unit">YoY 营收增速</span>
+        </div>
+        <div class="bar-chart" style="margin-top:24px;">
+          <div style="font-size:14px;font-weight:700;margin-bottom:8px;color:var(--muted);">营收增长趋势（人民币亿元）</div>
+          <div class="bar-row">
+            <span class="bar-label">2020</span>
+            <div class="bar-track"><div class="bar-fill" style="width:25%;background:var(--accent);"></div></div>
+            <span class="bar-val">~2,300</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">2021</span>
+            <div class="bar-track"><div class="bar-fill" style="width:40%;background:var(--accent);"></div></div>
+            <span class="bar-val">~3,700</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">2022</span>
+            <div class="bar-track"><div class="bar-fill" style="width:65%;background:var(--accent);"></div></div>
+            <span class="bar-val">~8,500</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">2023</span>
+            <div class="bar-track"><div class="bar-fill" style="width:90%;background:var(--accent);"></div></div>
+            <span class="bar-val">~12,000</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:16px;">
+          <span class="card-label">Revenue Breakdown</span>
+          <div class="card-title">收入结构</div>
+          <div class="bar-chart">
+            <div class="bar-row">
+              <span class="bar-label" style="width:100px;">广告</span>
+              <div class="bar-track"><div class="bar-fill" style="width:52%;background:var(--accent);">国内+海外</div></div>
+              <span class="bar-val">~52%</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label" style="width:100px;">电商</span>
+              <div class="bar-track"><div class="bar-fill" style="width:26%;background:var(--accent2);">佣金+广告</div></div>
+              <span class="bar-val">~26%</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label" style="width:100px;">直播</span>
+              <div class="bar-track"><div class="bar-fill" style="width:12%;background:var(--accent3);">打赏分成</div></div>
+              <span class="bar-val">~12%</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label" style="width:100px;">游戏</span>
+              <div class="bar-track"><div class="bar-fill" style="width:5%;background:var(--muted);">发行</div></div>
+              <span class="bar-val">~5%</span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label" style="width:100px;">其他</span>
+              <div class="bar-track"><div class="bar-fill" style="width:5%;background:var(--muted);"></div></div>
+              <span class="bar-val">~5%</span>
+            </div>
+          </div>
+        </div>
+        <div class="highlight-box">
+          <strong style="font-size:14px;">广告收入对比（2023）：</strong><br/>
+          <span style="font-size:15px;">字节跳动 ~¥6,200 亿 vs 腾讯 ~¥2,500 亿 vs 百度 ~¥1,300 亿</span><br/>
+          <span style="color:var(--muted);font-size:13px;">字节已成中国最大数字广告平台</span>
+        </div>
+      </div>
+    </div>
+    <div class="slide-number">06 / 08</div>
+    <div class="slide-footer">Sources: Bloomberg, FT, SCMP, 36Kr · Identity: ember (test-queen-2)</div>
+  </div>
+
+  <!-- Slide 7: Competitive Landscape -->
+  <div class="slide" data-slide="6">
+    <span class="card-label">Competitive Landscape</span>
+    <h2>竞争格局</h2>
+    <div class="grid-3" style="flex:1;">
+      <div class="card" style="border-top:4px solid var(--accent);">
+        <span class="card-label">vs 腾讯</span>
+        <div class="card-title">社交 + 游戏 + 云</div>
+        <div class="bar-chart">
+          <div style="font-size:14px;margin-bottom:4px;"><strong style="color:var(--accent);">字节</strong> vs <strong style="color:var(--muted);">腾讯</strong></div>
+          <div class="bar-row">
+            <span class="bar-label" style="width:80px;">营收</span>
+            <div class="bar-track"><div class="bar-fill" style="width:90%;background:var(--accent);"></div></div>
+            <span class="bar-val">¥1.2T vs ¥6.1K</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label" style="width:80px;">广告</span>
+            <div class="bar-track"><div class="bar-fill" style="width:85%;background:var(--accent);"></div></div>
+            <span class="bar-val">2.5x</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label" style="width:80px;">电商</span>
+            <div class="bar-track"><div class="bar-fill" style="width:75%;background:var(--accent2);"></div></div>
+            <span class="bar-val">¥2.7T GMV</span>
+          </div>
+          <div style="font-size:13px;color:var(--muted);margin-top:8px;line-height:1.5;">
+            抖音抢走微信视频号广告份额<br/>
+            腾讯游戏护城河仍稳固
+          </div>
+        </div>
+      </div>
+      <div class="card" style="border-top:4px solid var(--accent2);">
+        <span class="card-label">vs 阿里</span>
+        <div class="card-title">电商 + 云</div>
+        <div class="bar-chart">
+          <div style="font-size:14px;margin-bottom:4px;"><strong style="color:var(--accent2);">字节</strong> vs <strong style="color:var(--muted);">阿里</strong></div>
+          <div class="bar-row">
+            <span class="bar-label" style="width:80px;">电商</span>
+            <div class="bar-track"><div class="bar-fill" style="width:70%;background:var(--accent2);"></div></div>
+            <span class="bar-val">¥2.7T vs ¥7.7T</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label" style="width:80px;">云</span>
+            <div class="bar-track"><div class="bar-fill" style="width:20%;background:var(--accent3);"></div></div>
+            <span class="bar-val">~¥200B vs ¥1.1T</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label" style="width:80px;">增速</span>
+            <div class="bar-track"><div class="bar-fill" style="width:85%;background:var(--accent2);"></div></div>
+            <span class="bar-val">80% vs 5%</span>
+          </div>
+          <div style="font-size:13px;color:var(--muted);margin-top:8px;line-height:1.5;">
+            直播电商冲击传统电商<br/>
+            电商增速远超阿里
+          </div>
+        </div>
+      </div>
+      <div class="card" style="border-top:4px solid var(--accent3);">
+        <span class="card-label">Global</span>
+        <div class="card-title">国际竞争</div>
+        <div class="bar-chart">
+          <div style="font-size:14px;margin-bottom:4px;"><strong style="color:var(--accent3);">TikTok</strong> vs <strong style="color:var(--muted);">Meta/Google</strong></div>
+          <div class="bar-row">
+            <span class="bar-label" style="width:80px;">用户时长</span>
+            <div class="bar-track"><div class="bar-fill" style="width:80%;background:var(--accent3);"></div></div>
+            <span class="bar-val">第1名</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label" style="width:80px;">广告份额</span>
+            <div class="bar-track"><div class="bar-fill" style="width:30%;background:var(--accent);"></div></div>
+            <span class="bar-val">~5%</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label" style="width:80px;">政策风险</span>
+            <div class="bar-track"><div class="bar-fill" style="width:90%;background:var(--accent);"></div></div>
+            <span class="bar-val">极高</span>
+          </div>
+          <div style="font-size:13px;color:var(--muted);margin-top:8px;line-height:1.5;">
+            美国强制剥离法案生效中<br/>
+            欧盟 DSA 合规压力持续
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-number">07 / 08</div>
+    <div class="slide-footer">Sources: eMarketer, Statista, company reports · Identity: ember (test-queen-2)</div>
+  </div>
+
+  <!-- Slide 8: Summary & Outlook -->
+  <div class="slide" data-slide="7">
+    <span class="card-label">Summary & Outlook</span>
+    <h2>总结与展望</h2>
+    <div class="two-col">
+      <div>
+        <div class="card" style="margin-bottom:20px;border-left:4px solid var(--accent);">
+          <div class="card-title">核心优势</div>
+          <div class="card-desc" style="line-height:2;">
+            ✦ 算法推荐引擎 — 行业第一的内容分发能力<br/>
+            ✦ 全球化规模 — MAU 20 亿+，跨文化运营<br/>
+            ✦ 电商闭环 — 内容→兴趣→交易一体化<br/>
+            ✦ 超级现金牛 — EBITDA 利润率超 30%
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:20px;border-left:4px solid var(--accent2);">
+          <div class="card-title">关键挑战</div>
+          <div class="card-desc" style="line-height:2;">
+            ⚠ 地缘政治 — 美国/欧盟封禁/剥离风险<br/>
+            ⚠ 电商增长天花板 — 供应链与履约深度不足<br/>
+            ⚠ 云服务追赶 — 与阿里云差距仍然显著<br/>
+            ⚠ 上市不确定性 — 估值承压，IPO 无明确时间表
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="border-left:4px solid var(--accent3);margin-bottom:20px;">
+          <div class="card-title">未来展望</div>
+          <div class="card-desc" style="line-height:2;">
+            ◆ AI 大模型 — 豆包/云雀生态，MaaS 商业化加速<br/>
+            ◆ 全球电商 — TikTok Shop 东南亚→全球扩张<br/>
+            ◆ 企业服务 — 飞书 + 火山引擎双轮驱动<br/>
+            ◆ 搜索与本地 — 挑战百度/美团的增量市场<br/>
+            ◆ 内容 IP — 短剧/影视/音乐产业链延伸
+          </div>
+        </div>
+        <div class="highlight-box">
+          <div style="font-size:14px;font-weight:700;margin-bottom:8px;">一句话总结</div>
+          <div style="font-size:20px;font-weight:800;line-height:1.5;">
+            字节跳动正从<span class="accent">内容平台</span>进化为<span class="accent2">商业基础设施</span>，<br/>
+            以 <span class="accent3">AI + 全球化</span> 为双引擎，挑战巨头生态位。
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-number">08 / 08</div>
+    <div class="slide-footer">Sources: Bloomberg, Reuters, SCMP, FT, 36Kr · Identity: ember (test-queen-2) · Profile: test-queen-2</div>
+  </div>
+
+</div>
+
+<!-- Navigation -->
+<div class="nav">
+  <button class="nav-btn" onclick="prev()">◀</button>
+  <div class="nav-dots" id="dots"></div>
+  <button class="nav-btn" onclick="next()">▶</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const dotsContainer = document.getElementById('dots');
+  let current = parseInt(localStorage.getItem('bytedance-deck-slide') || '0');
+
+  // Create dots
+  slides.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'nav-dot' + (i === current ? ' active' : '');
+    dot.onclick = () => goTo(i);
+    dotsContainer.appendChild(dot);
+  });
+
+  function scale() {
+    const deck = document.getElementById('deck');
+    const sx = window.innerWidth / 1920;
+    const sy = window.innerHeight / 1080;
+    const s = Math.min(sx, sy) * 0.92;
+    deck.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+
+  function goTo(n) {
+    if (n < 0 || n >= slides.length) return;
+    slides[current].classList.remove('active');
+    current = n;
+    slides[current].classList.add('active');
+    localStorage.setItem('bytedance-deck-slide', current);
+    document.querySelectorAll('.nav-dot').forEach((d, i) => {
+      d.className = 'nav-dot' + (i === current ? ' active' : '');
+    });
+  }
+
+  function next() { goTo(current + 1); }
+  function prev() { goTo(current - 1); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+  });
+
+  window.addEventListener('resize', scale);
+  scale();
+  goTo(current);
+</script>
+
+</body>
+</html>
